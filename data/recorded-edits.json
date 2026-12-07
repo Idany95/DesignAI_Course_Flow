@@ -1,0 +1,402 @@
+[
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "בינה מלאכותית",
+    "user": "192.114.23.48",
+    "bot": false,
+    "length": { "old": 48210, "new": 49140 },
+    "comment": "עדכון פרק רגולציה ומודלי שפה 2026"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "הכנסת",
+    "user": "84.109.112.7",
+    "bot": false,
+    "length": { "old": 92400, "new": 91120 },
+    "comment": "הסרת פסקה שנויה במחלוקת"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "2026 in artificial intelligence",
+    "user": "ClarityEditor",
+    "bot": false,
+    "length": { "old": 31200, "new": 32450 },
+    "comment": "Added citation for open-weight benchmarks"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Media manipulation",
+    "user": "2001:4860:4860::8844",
+    "bot": false,
+    "length": { "old": 27400, "new": 25890 },
+    "comment": "Removed unsourced historical claim"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "תל אביב-יפו",
+    "user": "עירוני_תל_אביב",
+    "bot": false,
+    "length": { "old": 144200, "new": 144680 },
+    "comment": "נתוני אוכלוסייה מעודכנים"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "חופש העיתונות",
+    "user": "79.177.88.201",
+    "bot": false,
+    "length": { "old": 24100, "new": 22750 },
+    "comment": "מחיקת סעיף דירוג בינלאומי"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Algorithmic bias",
+    "user": "DataWatchdog",
+    "bot": false,
+    "length": { "old": 54900, "new": 56120 },
+    "comment": "Expanded section on dataset provenance"
+  },
+  {
+    "type": "edit",
+    "wiki": "arwiki",
+    "server_name": "ar.wikipedia.org",
+    "title": "الذكاء الاصطناعي",
+    "user": "Nabil_Tech",
+    "bot": false,
+    "length": { "old": 61200, "new": 61940 },
+    "comment": "إضافة مصادر جديدة"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "דמוקרטיה",
+    "user": "213.57.104.19",
+    "bot": false,
+    "length": { "old": 68900, "new": 67420 },
+    "comment": "קיצור פרק ביקורת"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Disinformation",
+    "user": "172.58.144.91",
+    "bot": false,
+    "length": { "old": 88400, "new": 86910 },
+    "comment": "Deleting disputed paragraph"
+  },
+  {
+    "type": "edit",
+    "wiki": "frwiki",
+    "server_name": "fr.wikipedia.org",
+    "title": "Surveillance de masse",
+    "user": "82.64.12.90",
+    "bot": false,
+    "length": { "old": 41000, "new": 40350 },
+    "comment": "Suppression passage non neutre"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "מחאת הרפורמה המשפטית",
+    "user": "46.117.190.55",
+    "bot": false,
+    "length": { "old": 112500, "new": 110900 },
+    "comment": "עריכת ניסוח ומחיקת ציטוט"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "בצלאל אקדמיה לאמנות ועיצוב ירושלים",
+    "user": "אמנות_ועיצוב",
+    "bot": false,
+    "length": { "old": 34500, "new": 35180 },
+    "comment": "הרחבה על תכנית התואר השני בעיצוב"
+  },
+  {
+    "type": "edit",
+    "wiki": "dewiki",
+    "server_name": "de.wikipedia.org",
+    "title": "Klimawandel",
+    "user": "KlimaFakten",
+    "bot": false,
+    "length": { "old": 128000, "new": 128720 },
+    "comment": "Neue Messdaten ergänzt"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Internet censorship",
+    "user": "104.28.42.19",
+    "bot": false,
+    "length": { "old": 95200, "new": 93180 },
+    "comment": "Trimming country list"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "זכויות אדם",
+    "user": "37.142.8.111",
+    "bot": false,
+    "length": { "old": 53200, "new": 54620 },
+    "comment": "הוספת אמנה בינלאומית ומקורות"
+  },
+  {
+    "type": "edit",
+    "wiki": "ruwiki",
+    "server_name": "ru.wikipedia.org",
+    "title": "Информационная война",
+    "user": "95.165.44.12",
+    "bot": false,
+    "length": { "old": 44800, "new": 43610 },
+    "comment": "Удаление фрагмента без АИ"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Deepfake",
+    "user": "SynthVerify",
+    "bot": false,
+    "length": { "old": 73100, "new": 74340 },
+    "comment": "Added 2026 detection techniques"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "תקשורת המונים",
+    "user": "מיכל_עורכת",
+    "bot": false,
+    "length": { "old": 28900, "new": 29580 },
+    "comment": "קישורים פנימיים והרחבת מבוא"
+  },
+  {
+    "type": "edit",
+    "wiki": "eswiki",
+    "server_name": "es.wikipedia.org",
+    "title": "Libertad de expresión",
+    "user": "181.45.92.14",
+    "bot": false,
+    "length": { "old": 39400, "new": 38820 },
+    "comment": "Edición menor y borrado de nota"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "מלחמת חרבות ברזל",
+    "user": "147.235.199.32",
+    "bot": false,
+    "length": { "old": 215400, "new": 213150 },
+    "comment": "עדכון פסקת תגובות בינלאומיות"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Wikipedia",
+    "user": "WikiSteward",
+    "bot": false,
+    "length": { "old": 182400, "new": 183050 },
+    "comment": "Updated active editor statistics"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "פרטיות ברשת",
+    "user": "93.172.18.4",
+    "bot": false,
+    "length": { "old": 19400, "new": 20310 },
+    "comment": "הוספת מידע על מעקב ביומטרי"
+  },
+  {
+    "type": "edit",
+    "wiki": "ukwiki",
+    "server_name": "uk.wikipedia.org",
+    "title": "Кібербезпека",
+    "user": "KyivNet",
+    "bot": false,
+    "length": { "old": 36700, "new": 37410 },
+    "comment": "Оновлення стандартів захисту"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Attention economy",
+    "user": "68.192.41.203",
+    "bot": false,
+    "length": { "old": 42100, "new": 41250 },
+    "comment": "Removed repetitive examples"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "ירושלים",
+    "user": "109.67.152.88",
+    "bot": false,
+    "length": { "old": 198400, "new": 197120 },
+    "comment": "שינוי ניסוח בפרק היסטוריה מודרנית"
+  },
+  {
+    "type": "edit",
+    "wiki": "jawiki",
+    "server_name": "ja.wikipedia.org",
+    "title": "監視社会",
+    "user": "TokyoObserver",
+    "bot": false,
+    "length": { "old": 33400, "new": 34020 },
+    "comment": "出典の追加"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "קוד פתוח",
+    "user": "דניאל_קוד",
+    "bot": false,
+    "length": { "old": 29800, "new": 30490 },
+    "comment": "תוספת על קהילות תוכנה חופשית"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Historical revisionism",
+    "user": "198.51.100.77",
+    "bot": false,
+    "length": { "old": 64300, "new": 62140 },
+    "comment": "Removing unverified case study"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "אמת",
+    "user": "פילוסוף_לילי",
+    "bot": false,
+    "length": { "old": 41200, "new": 42080 },
+    "comment": "הרחבה על תפיסת האמת הפוסט-מודרנית"
+  },
+  {
+    "type": "edit",
+    "wiki": "zhwiki",
+    "server_name": "zh.wikipedia.org",
+    "title": "网络审查",
+    "user": "203.0.113.18",
+    "bot": false,
+    "length": { "old": 77500, "new": 76340 },
+    "comment": "删除过时内容"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "משבר האקלים",
+    "user": "85.64.210.14",
+    "bot": false,
+    "length": { "old": 57800, "new": 56900 },
+    "comment": "עריכת פתיח"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Election interference",
+    "user": "CivicTracker",
+    "bot": false,
+    "length": { "old": 51800, "new": 53290 },
+    "comment": "Added 2026 oversight report"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "ויקיפדיה העברית",
+    "user": "עורך_ראשי_א",
+    "bot": false,
+    "length": { "old": 86400, "new": 87150 },
+    "comment": "עדכון מספר הערכים הפעילים"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Propaganda",
+    "user": "45.33.19.120",
+    "bot": false,
+    "length": { "old": 103200, "new": 101800 },
+    "comment": "Condensed digital propaganda section"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "צנזורה",
+    "user": "185.32.178.99",
+    "bot": false,
+    "length": { "old": 31200, "new": 29910 },
+    "comment": "מחיקת דוגמה מקומית"
+  },
+  {
+    "type": "edit",
+    "wiki": "itwiki",
+    "server_name": "it.wikipedia.org",
+    "title": "Intelligenza artificiale",
+    "user": "MarcoDev",
+    "bot": false,
+    "length": { "old": 69100, "new": 69890 },
+    "comment": "Aggiornamento modelli multimodali"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "אתיקה של בינה מלאכותית",
+    "user": "נועה_מחקר",
+    "bot": false,
+    "length": { "old": 22400, "new": 23680 },
+    "comment": "הוספת פרק אחריות אלגוריתמית"
+  },
+  {
+    "type": "edit",
+    "wiki": "enwiki",
+    "server_name": "en.wikipedia.org",
+    "title": "Post-truth politics",
+    "user": "192.0.2.88",
+    "bot": false,
+    "length": { "old": 49100, "new": 47640 },
+    "comment": "Removed speculative commentary"
+  },
+  {
+    "type": "edit",
+    "wiki": "hewiki",
+    "server_name": "he.wikipedia.org",
+    "title": "חיפה",
+    "user": "77.125.44.10",
+    "bot": false,
+    "length": { "old": 118900, "new": 119380 },
+    "comment": "תיקון נתוני תחבורה ציבורית"
+  }
+]

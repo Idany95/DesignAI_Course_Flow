@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff4d2" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#34d399" stop-opacity="0.45"/>
+      <stop offset="70%" stop-color="#00e5ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ff4518" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gazeCone" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.03"/>
+    </linearGradient>
+    <style>
+      .bg { fill: #070a12; }
+      .wall { fill: #0d1322; stroke: #2c3858; stroke-width: 2; }
+      .floor { stroke: #1d263d; stroke-width: 1.5; stroke-dasharray: 6 6; }
+      .label { fill: #eef2f6; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 600; }
+      .sub { fill: #8fa0c2; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+      .accent-add { fill: #00e5ff; }
+      .accent-del { fill: #ff4518; }
+      .accent-gold { fill: #ffe699; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="960" height="540" rx="14"/>
+
+  <!-- Title -->
+  <text x="480" y="38" text-anchor="middle" class="label" style="font-size: 18px;">עיניים על הכדור // EYES ON THE CORE — סקיצת הצבה בחלל (Side + Spatial Diagram)</text>
+  <text x="480" y="58" text-anchor="middle" class="sub">PROJECTED DARK-ROOM INSTALLATION · 3.2m × 1.8m PROJECTION WALL · STEREO AUDIO · WEBCAM GAZE SENSOR</text>
+
+  <!-- Projection Wall -->
+  <rect class="wall" x="70" y="95" width="380" height="250" rx="6"/>
+  <text x="260" y="122" text-anchor="middle" class="sub">FULLSCREEN PROJECTION (16:9 · 3.2m × 1.8m)</text>
+
+  <!-- Living Core on Wall -->
+  <circle cx="260" cy="220" r="88" fill="url(#coreGlow)"/>
+  <circle cx="260" cy="220" r="56" fill="none" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.8"/>
+  <circle cx="256" cy="220" r="52" fill="none" stroke="#ff4518" stroke-width="2" stroke-opacity="0.75"/>
+  <circle cx="260" cy="220" r="22" fill="#fff4d2" fill-opacity="0.85"/>
+  <text x="260" y="328" text-anchor="middle" class="sub">הכדור (The Living Core) + 3 Corner Telemetry HUDs</text>
+
+  <!-- Stereo Speakers flanking projection -->
+  <rect x="34" y="185" width="24" height="72" rx="4" fill="#171f33" stroke="#ff4518" stroke-width="1.5"/>
+  <text x="46" y="275" text-anchor="middle" class="sub accent-del">L (-)</text>
+  <text x="46" y="290" text-anchor="middle" class="sub">Deletions</text>
+
+  <rect x="462" y="185" width="24" height="72" rx="4" fill="#171f33" stroke="#00e5ff" stroke-width="1.5"/>
+  <text x="474" y="275" text-anchor="middle" class="sub accent-add">R (+)</text>
+  <text x="474" y="290" text-anchor="middle" class="sub">Additions</text>
+
+  <!-- Webcam sensor below projection center -->
+  <rect x="236" y="352" width="48" height="16" rx="4" fill="#1c253b" stroke="#34d399" stroke-width="1.5"/>
+  <circle cx="260" cy="360" r="4" fill="#34d399"/>
+  <text x="260" y="388" text-anchor="middle" class="label" style="font-size: 12px;">מצלמת מעקב מבט (Eye-Level / Below Core)</text>
+  <text x="260" y="405" text-anchor="middle" class="sub">MediaPipe Face Landmarker · Browser Local Processing</text>
+
+  <!-- Floor line -->
+  <line class="floor" x1="70" y1="450" x2="890" y2="450"/>
+
+  <!-- Gaze Cone from Viewer to Core -->
+  <polygon points="735,235 265,175 265,265" fill="url(#gazeCone)"/>
+  <line x1="735" y1="235" x2="265" y2="220" stroke="#34d399" stroke-width="1.8" stroke-dasharray="5 5"/>
+  <text x="535" y="205" text-anchor="middle" class="sub" style="fill: #34d399;">GAZE LOCK ZONE (~1.8m–2.4m)</text>
+  <text x="535" y="246" text-anchor="middle" class="sub">Focus = Crystal Truth · Look Away = Chromatic Blur + Missed Edits</text>
+
+  <!-- Standing Viewer Silhouette -->
+  <circle cx="755" cy="235" r="20" fill="#1b2438" stroke="#ffe699" stroke-width="2"/>
+  <circle cx="745" cy="232" r="3" fill="#ffe699"/>
+  <path d="M725,450 L735,280 Q755,265 775,280 L785,450 Z" fill="#161e30" stroke="#3b4a6b" stroke-width="1.5"/>
+  <text x="755" y="476" text-anchor="middle" class="label">הצופה (Standing Viewer)</text>
+  <text x="755" y="494" text-anchor="middle" class="sub">מדידה פעילה של משך קשב והסטת מבט</text>
+
+  <!-- Projector above/behind -->
+  <rect x="815" y="105" width="76" height="36" rx="5" fill="#171f33" stroke="#8fa0c2" stroke-width="1.5"/>
+  <circle cx="815" cy="123" r="7" fill="#00e5ff" fill-opacity="0.7"/>
+  <line x1="808" y1="123" x2="450" y2="100" stroke="#8fa0c2" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+  <line x1="808" y1="123" x2="450" y2="340" stroke="#8fa0c2" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+  <text x="853" y="160" text-anchor="middle" class="sub">Ceiling Projector</text>
+  <text x="853" y="175" text-anchor="middle" class="sub">(Fullscreen GitHub Pages)</text>
+
+  <!-- Distance Arrow -->
+  <line x1="260" y1="432" x2="755" y2="432" stroke="#53658a" stroke-width="1.2"/>
+  <text x="508" y="425" text-anchor="middle" class="sub">מרחק צפייה מיטבי: 1.8–2.5 מטרים</text>
+</svg>

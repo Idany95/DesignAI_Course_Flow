@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="he">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>עיניים על הכדור // Eyes on the Core</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Visual Core Stage -->
+    <div id="canvas-stage">
+      <canvas id="core-canvas"></canvas>
+    </div>
+
+    <!-- Floating Readable / Scrambled Edit Bubbles -->
+    <div id="bubbles-layer" aria-live="off"></div>
+
+    <!-- Distraction Whisper Banner -->
+    <div id="distraction-banner" class="distraction-banner">
+      <div class="distraction-banner__text">GAZE LOST // REALITY SHIFTING UNSEEN</div>
+    </div>
+
+    <!-- Corner Minimalist Dashboard -->
+    <aside class="hud" aria-label="Live Telemetry">
+      <!-- Top Left: Narrative Volatility -->
+      <section class="hud-card hud-card--tl">
+        <div class="hud-label">
+          <span>NARRATIVE VOLATILITY</span>
+          <span>תנודתיות נרטיב</span>
+        </div>
+        <div class="hud-value-row">
+          <span id="volatility-value" class="hud-value mono">00</span>
+          <span class="mono" style="font-size: 12px; color: var(--muted)">/ 100</span>
+        </div>
+        <div class="hud-bar">
+          <div id="volatility-bar" class="hud-bar__fill"></div>
+        </div>
+        <div id="volatility-sub" class="hud-sub mono">0 edits/min · 0 KB del</div>
+      </section>
+
+      <!-- Top Right: Gaze Lock % -->
+      <section class="hud-card hud-card--tr">
+        <div class="hud-label">
+          <span>ערנות מבט</span>
+          <span id="gaze-status-pill" class="status-pill">LOCKED</span>
+        </div>
+        <div class="hud-value-row">
+          <span id="gaze-lock-value" class="hud-value mono">100.0%</span>
+        </div>
+        <div id="gaze-sub" class="hud-sub mono">GAZE LOCK // אל תמצמץ</div>
+      </section>
+
+      <!-- Bottom Left: Missed Edits -->
+      <section id="missed-card" class="hud-card hud-card--bl">
+        <div class="hud-label">
+          <span>MISSED EDITS</span>
+          <span>עריכות שחמקו</span>
+        </div>
+        <div class="hud-value-row">
+          <span id="missed-value" class="hud-value mono">0</span>
+        </div>
+        <div id="missed-sub" class="hud-sub">שינויים שבוצעו כשהמבט היה מוסט</div>
+      </section>
+
+      <!-- Bottom Right: Discreet Controls & Status -->
+      <div class="hud-controls">
+        <div class="hud-badges">
+          <span id="stream-badge" class="badge">CONNECTING...</span>
+          <span id="tracker-badge" class="badge">TRACKER: IDLE</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-calibrate" class="ctrl-btn" title="Calibrate Center (C)">Calibrate [C]</button>
+          <button id="btn-tracker" class="ctrl-btn" title="Toggle Camera / Mouse (M)">Cam/Mouse [M]</button>
+          <button id="btn-stream" class="ctrl-btn" title="Toggle Live / Backup JSON (B)">Backup [B]</button>
+          <button id="btn-audio" class="ctrl-btn" title="Mute / Unmute (S)">Sound [S]</button>
+          <button id="btn-pip" class="ctrl-btn" title="Toggle Camera Preview (V)">Cam PiP [V]</button>
+          <button id="btn-fullscreen" class="ctrl-btn" title="Fullscreen (F)">Full [F]</button>
+          <button id="btn-info" class="ctrl-btn" title="Info & Rationale (I)">Info [I]</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Optional Camera Framing Preview -->
+    <div id="cam-pip" class="cam-pip">
+      <video id="gaze-video" playsinline muted></video>
+    </div>
+
+    <!-- Start Installation Curtain -->
+    <div id="start-overlay" class="overlay">
+      <div class="placard">
+        <div class="placard__eyebrow">LIVING DATA INSTALLATION // WIKIMEDIA EVENTSTREAMS × GAZE</div>
+        <h1 class="placard__title">עיניים על הכדור</h1>
+        <p class="placard__lead">
+          ויקיפדיה נכתבת ונמחקת בזמן אמת בכל שנייה. המבט שלך הוא העדשה היחידה שמפקסת את השינויים לפני שהם מתפזרים מתחת לרדאר. אל תסיט עיניים — ואל תמצמץ.
+        </p>
+
+        <div class="placard__rationale">
+          <strong>נימוק המיפוי:</strong>
+          זרם העריכות החי מתורגם לליבת פלזמה אורגנית המורכבת ממתח מתמיד בין הוספת מידע (כחול-טורקיז) למחיקתו (אדום-כתום), כאשר קשב המבט של הצופה פועל כעדשה מפקסת או כמנגנון עיוות שמחמיץ את השינוי.
+        </div>
+
+        <div class="placard__legend">
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--add)"></span>
+            <strong>הוספת טקסט</strong><br />
+            <span style="color: var(--muted)">כחול-חשמלי · צליל בימין</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--del)"></span>
+            <strong>מחיקה / צנזורה</strong><br />
+            <span style="color: var(--muted)">אדום-בוער · גל הדף משמאל</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--truth)"></span>
+            <strong>מבט ממוקד במרכז</strong><br />
+            <span style="color: var(--muted)">חשיפת ערכים + סאונד צלול</span>
+          </div>
+        </div>
+
+        <div class="placard__actions">
+          <button id="start-camera-btn" class="primary-btn">הפעל מיצב (מצלמה + סאונד + מסך מלא)</button>
+          <button id="start-mouse-btn" class="secondary-btn">הפעל ללא מצלמה (מצב עכבר)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info / Calibration Modal -->
+    <div id="info-overlay" class="overlay is-hidden">
+      <div class="placard">
+        <div class="placard__eyebrow">CALIBRATION &amp; EXHIBITION CONTROLS</div>
+        <h2 class="placard__title" style="font-size: 26px">בקרה וכיול למקרן</h2>
+        <p class="placard__lead" style="font-size: 14px; margin-bottom: 12px">
+          הביטו ישירות אל מרכז "הכדור" ולחצו <strong>C</strong> כדי לקבע את נקודת האפס של המצלמה ביחס למקרן.
+        </p>
+
+        <div class="shortcuts-grid">
+          <div class="shortcut-row"><span>כיול מרכז מבט</span><kbd>C</kbd></div>
+          <div class="shortcut-row"><span>מסך מלא למקרן</span><kbd>F</kbd></div>
+          <div class="shortcut-row"><span>השתקת סאונד</span><kbd>S</kbd></div>
+          <div class="shortcut-row"><span>זרם חי / קובץ גיבוי JSON</span><kbd>B</kbd></div>
+          <div class="shortcut-row"><span>מעבר מצלמה / עכבר</span><kbd>M</kbd></div>
+          <div class="shortcut-row"><span>תצוגת מצלמה (PiP)</span><kbd>V</kbd></div>
+          <div class="shortcut-row"><span>איפוס מדדי סשן</span><kbd>R</kbd></div>
+          <div class="shortcut-row"><span>הסטת מבט (במצב עכבר)</span><kbd>Space</kbd></div>
+        </div>
+
+        <div class="placard__actions">
+          <button id="info-close-btn" class="primary-btn">חזור למיצב</button>
+          <button id="info-reset-btn" class="secondary-btn">אפס מדדים [R]</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
