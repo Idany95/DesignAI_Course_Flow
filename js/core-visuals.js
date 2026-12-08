@@ -1,8 +1,8 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
 /**
- * Living Core ("הכדור") visual engine:
- * Renders the organic plasma aura, collision forces (additions vs deletions),
- * focus clarity nucleus, shockwaves, chromatic glitch distortion,
- * and readable / scrambled floating edit bubbles.
+ * 3D Deep-Space Living Core ("הכדור") powered by Three.js
+ * + Sequential Single-Edit Spotlight Card ("אחד, אחד, עד שנעלם")
  */
 
 const GLITCH_CHARS = '█▓▒░#@$%&*?!∆∑≠≈01אבגדהוזחטXYZ';
@@ -16,7 +16,7 @@ function lerp(a, b, t) {
 }
 
 function scrambleText(str, amount) {
-  if (amount <= 0.05) return str;
+  if (amount <= 0.05 || !str) return str;
   let out = '';
   for (let i = 0; i < str.length; i += 1) {
     const ch = str[i];
@@ -37,24 +37,32 @@ function formatBytes(delta) {
   return `${sign}${abs} B`;
 }
 
+function formatTime(ts) {
+  return new Date(ts).toLocaleTimeString('he-IL', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+}
+
 export class LivingCoreRenderer {
-  constructor({ canvas, canvasStage, bubblesLayer }) {
+  constructor({ canvas, canvasStage, spotlightContainer }) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
     this.canvasStage = canvasStage;
-    this.bubblesLayer = bubblesLayer;
+    this.spotlightContainer = spotlightContainer;
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // State driven by stream & gaze
+    // Gaze & volatility state
     this.focusLevel = 1.0;
     this.isFocused = true;
     this.gazeOffset = { x: 0, y: 0 };
     this.volatility = 18;
+    this.disqualified = false;
 
-    // Physical aura simulation
+    // Dynamic energy accumulators
     this.time = 0;
     this.addEnergy = 0;
     this.delEnergy = 0;
@@ -62,47 +70,254 @@ export class LivingCoreRenderer {
     this.clarityFlash = 0;
     this.missedPulse = 0;
 
-    // Radial vertex deformation array (72 angular bins around the core)
-    this.bins = 72;
-    this.deform = new Float32Array(this.bins);
-    this.deformVel = new Float32Array(this.bins);
-
-    // Visual entities
-    this.particles = [];
+    // 3D localized impact impulses on the sphere
+    this.impacts = [];
     this.shockwaves = [];
-    this.bubbles = [];
-    this.lastBubbleSpawn = 0;
-    this.lastHighPrioritySpawn = 0;
 
-    this.resize();
-    this.seedAmbientParticles();
+    // Sequential Spotlight Queue ("אחד, אחד, עד שנעלם")
+    this.spotlightQueue = [];
+    this.activeSpotlight = null;
+    this.lastSpotlightEndedAt = 0;
+
+    this.initThree();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  initThree() {
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x03040a, 0.026);
+
+    this.camera = new THREE.PerspectiveCamera(50, this.width / this.height, 0.1, 160);
+    this.camera.position.set(0, 0, 7.2);
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(this.width, this.height, false);
+    this.renderer.setClearColor(0x03040a, 1);
+
+    // Master rotating group for the Living Core
+    this.coreGroup = new THREE.Group();
+    this.scene.add(this.coreGroup);
+
+    // 1. Deep-Space 3D Starfield
+    this.initStarfield();
+
+    // 2. Inner Truth Nucleus (White-Gold & Soft Emerald)
+    const nucleusGeo = new THREE.SphereGeometry(0.68, 32, 32);
+    this.nucleusMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0c2,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending
+    });
+    this.nucleusMesh = new THREE.Mesh(nucleusGeo, this.nucleusMat);
+    this.coreGroup.add(this.nucleusMesh);
+
+    const haloGeo = new THREE.SphereGeometry(1.05, 32, 32);
+    this.haloMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.haloMesh = new THREE.Mesh(haloGeo, this.haloMat);
+    this.coreGroup.add(this.haloMesh);
+
+    // 3. Displaced 3D Organic Plasma Core + Wireframe Shell
+    this.plasmaGeo = new THREE.IcosahedronGeometry(1.52, 4);
+    const posAttr = this.plasmaGeo.attributes.position;
+    this.vertexCount = posAttr.count;
+    this.basePositions = new Float32Array(posAttr.array);
+    this.baseNormals = new Float32Array(posAttr.count * 3);
+    const colors = new Float32Array(posAttr.count * 3);
+
+    const v = new THREE.Vector3();
+    for (let i = 0; i < this.vertexCount; i += 1) {
+      v.fromArray(this.basePositions, i * 3).normalize();
+      this.baseNormals[i * 3] = v.x;
+      this.baseNormals[i * 3 + 1] = v.y;
+      this.baseNormals[i * 3 + 2] = v.z;
+      colors[i * 3] = 0.2;
+      colors[i * 3 + 1] = 0.8;
+      colors[i * 3 + 2] = 0.9;
+    }
+    this.plasmaGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    this.plasmaMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.36,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.plasmaMesh = new THREE.Mesh(this.plasmaGeo, this.plasmaMat);
+    this.coreGroup.add(this.plasmaMesh);
+
+    this.wireMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.wireMesh = new THREE.Mesh(this.plasmaGeo, this.wireMat);
+    this.wireMesh.scale.setScalar(1.018);
+    this.coreGroup.add(this.wireMesh);
+
+    // 4. 3D Chromatic Aberration Ghost Shells (Red & Cyan split on distraction)
+    const ghostGeo = new THREE.IcosahedronGeometry(1.56, 3);
+    this.ghostRedMat = new THREE.MeshBasicMaterial({
+      color: 0xff1e4d,
+      wireframe: true,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.ghostRed = new THREE.Mesh(ghostGeo, this.ghostRedMat);
+    this.coreGroup.add(this.ghostRed);
+
+    this.ghostCyanMat = new THREE.MeshBasicMaterial({
+      color: 0x00e5ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.ghostCyan = new THREE.Mesh(ghostGeo, this.ghostCyanMat);
+    this.coreGroup.add(this.ghostCyan);
+
+    // 5. 3D Orbital Gyroscope Rings
+    this.ringsGroup = new THREE.Group();
+    this.coreGroup.add(this.ringsGroup);
+
+    const ringDefs = [
+      { radius: 2.15, tube: 0.012, color: 0x00e5ff, opacity: 0.42, rx: 0.55, ry: 0.25 },
+      { radius: 2.42, tube: 0.012, color: 0xff4518, opacity: 0.38, rx: -0.75, ry: 0.65 },
+      { radius: 2.72, tube: 0.009, color: 0xffe699, opacity: 0.26, rx: 1.15, ry: -0.35 }
+    ];
+    this.orbitalRings = ringDefs.map((def) => {
+      const geo = new THREE.TorusGeometry(def.radius, def.tube, 10, 120);
+      const mat = new THREE.MeshBasicMaterial({
+        color: def.color,
+        transparent: true,
+        opacity: def.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.set(def.rx, def.ry, 0);
+      this.ringsGroup.add(mesh);
+      return { mesh, mat, baseRadius: def.radius, baseOpacity: def.opacity };
+    });
+
+    // 6. 3D Edit Energy Particles orbiting the core
+    this.initEditParticles();
+
+    // 7. 3D Gaze Reticle Ring floating in foreground
+    const retGeo = new THREE.RingGeometry(0.11, 0.135, 36);
+    this.reticleMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      depthTest: false
+    });
+    this.reticleMesh = new THREE.Mesh(retGeo, this.reticleMat);
+    this.reticleMesh.position.set(0, 0, 2.5);
+    this.scene.add(this.reticleMesh);
+  }
+
+  initStarfield() {
+    this.starCount = 1500;
+    const starPos = new Float32Array(this.starCount * 3);
+    const starCol = new Float32Array(this.starCount * 3);
+
+    for (let i = 0; i < this.starCount; i += 1) {
+      const r = 9 + Math.random() * 44;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      starPos[i * 3 + 2] = r * Math.cos(phi);
+
+      const tint = 0.65 + Math.random() * 0.35;
+      starCol[i * 3] = tint * (0.85 + Math.random() * 0.15);
+      starCol[i * 3 + 1] = tint * (0.9 + Math.random() * 0.1);
+      starCol[i * 3 + 2] = tint;
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+
+    this.starMat = new THREE.PointsMaterial({
+      size: 0.085,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.starField = new THREE.Points(starGeo, this.starMat);
+    this.scene.add(this.starField);
+  }
+
+  initEditParticles() {
+    this.particleCount = 240;
+    this.particleData = [];
+    const positions = new Float32Array(this.particleCount * 3);
+    const colors = new Float32Array(this.particleCount * 3);
+
+    for (let i = 0; i < this.particleCount; i += 1) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const radius = 1.85 + Math.random() * 1.9;
+      const isAdd = i % 2 === 0;
+      this.particleData.push({
+        theta,
+        phi,
+        radius,
+        speed: (0.25 + Math.random() * 0.55) * (isAdd ? 1 : -1),
+        radialVel: 0,
+        isAdd
+      });
+      colors[i * 3] = isAdd ? 0.0 : 1.0;
+      colors[i * 3 + 1] = isAdd ? 0.9 : 0.32;
+      colors[i * 3 + 2] = isAdd ? 1.0 : 0.12;
+    }
+
+    this.particlesGeo = new THREE.BufferGeometry();
+    this.particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.particlesGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    this.particlesMat = new THREE.PointsMaterial({
+      size: 0.065,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.particlesPoints = new THREE.Points(this.particlesGeo, this.particlesMat);
+    this.coreGroup.add(this.particlesPoints);
   }
 
   resize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(this.width * this.dpr);
-    this.canvas.height = Math.floor(this.height * this.dpr);
-    this.canvas.style.width = `${this.width}px`;
-    this.canvas.style.height = `${this.height}px`;
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-  }
-
-  seedAmbientParticles() {
-    for (let i = 0; i < 110; i += 1) {
-      this.particles.push({
-        angle: Math.random() * Math.PI * 2,
-        radius: 0.55 + Math.random() * 0.9,
-        speed: (0.18 + Math.random() * 0.45) * (Math.random() > 0.5 ? 1 : -1),
-        size: 1 + Math.random() * 2.2,
-        type: Math.random() > 0.45 ? 'add' : 'delete',
-        life: 0.4 + Math.random() * 0.6,
-        alpha: 0.25 + Math.random() * 0.55,
-        sharp: false
-      });
-    }
+    if (!this.renderer || !this.camera) return;
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(this.width, this.height, false);
   }
 
   setGazeState({ focusLevel, isFocused, gazeOffset }) {
@@ -115,531 +330,504 @@ export class LivingCoreRenderer {
     this.volatility = volatility;
   }
 
+  setDisqualified(flag) {
+    this.disqualified = flag;
+    if (flag && this.activeSpotlight) {
+      this.activeSpotlight.el.style.opacity = '0.25';
+    }
+  }
+
+  clearSpotlight() {
+    this.spotlightQueue = [];
+    if (this.activeSpotlight) {
+      this.activeSpotlight.el.remove();
+      this.activeSpotlight = null;
+    }
+  }
+
   triggerMissedPulse() {
     this.missedPulse = Math.min(1.5, this.missedPulse + 0.45);
   }
 
   onEdit(edit) {
     const isAdd = edit.direction === 'add';
-    const impulse = Math.min(2.2, edit.mass * 0.42);
+    const impulse = Math.min(2.2, edit.mass * 0.45);
 
     if (isAdd) {
-      this.addEnergy = Math.min(2.5, this.addEnergy + impulse * 0.38);
+      this.addEnergy = Math.min(2.5, this.addEnergy + impulse * 0.4);
     } else {
-      this.delEnergy = Math.min(2.5, this.delEnergy + impulse * 0.46);
+      this.delEnergy = Math.min(2.5, this.delEnergy + impulse * 0.48);
     }
-
     if (edit.isAnon) {
-      this.anonSpike = Math.min(1.8, this.anonSpike + 0.45);
+      this.anonSpike = Math.min(1.8, this.anonSpike + 0.48);
     }
-
     if (this.isFocused && edit.priority === 'high') {
-      this.clarityFlash = Math.min(1.4, this.clarityFlash + 0.5);
+      this.clarityFlash = Math.min(1.4, this.clarityFlash + 0.52);
     }
 
-    // Impact angular sector on the Living Core membrane
-    // Additions arrive mostly from the right hemisphere (-PI/2..PI/2), Deletions from left
-    const baseAngle = isAdd
-      ? (Math.random() - 0.5) * Math.PI * 1.15
-      : Math.PI + (Math.random() - 0.5) * Math.PI * 1.15;
-    const normAngle = ((baseAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const centerBin = Math.floor((normAngle / (Math.PI * 2)) * this.bins);
+    // Add 3D directional impact on sphere (Additions right +X, Deletions left -X)
+    const dir = new THREE.Vector3(
+      isAdd ? 0.7 + Math.random() * 0.5 : -(0.7 + Math.random() * 0.5),
+      (Math.random() - 0.5) * 1.1,
+      (Math.random() - 0.5) * 0.9
+    ).normalize();
 
-    const force = (isAdd ? 1 : -1.35) * impulse * (edit.isAnon ? 18 : 11);
-    const spread = edit.isAnon ? 3 : 5;
-    for (let offset = -spread; offset <= spread; offset += 1) {
-      const idx = (centerBin + offset + this.bins) % this.bins;
-      const falloff = Math.cos((offset / (spread + 1)) * (Math.PI * 0.5));
-      this.deformVel[idx] += force * falloff;
+    this.impacts.push({
+      dir,
+      strength: (isAdd ? 0.24 : -0.34) * impulse * (edit.isAnon ? 1.45 : 1.0),
+      isAdd,
+      life: 1.0
+    });
+    if (this.impacts.length > 14) this.impacts.shift();
+
+    // Launch 3D shockwave ring on major edits / deletions / Hebrew edits
+    if ((!isAdd && Math.abs(edit.delta) > 200) || edit.priority === 'high' || (edit.isAnon && Math.abs(edit.delta) > 85)) {
+      this.spawnShockwave3D(dir, isAdd, edit.isAnon, edit.isHebrew);
     }
 
-    // Shockwave ring on large deletions, anonymous strikes, or Hebrew priority edits
-    if ((!isAdd && Math.abs(edit.delta) > 220) || edit.priority === 'high' || (edit.isAnon && Math.abs(edit.delta) > 90)) {
-      this.shockwaves.push({
-        radius: 0.35,
-        maxRadius: isAdd ? 1.85 : 2.35,
-        speed: isAdd ? 0.95 : 1.45,
-        alpha: edit.priority === 'high' ? 0.85 : 0.58,
-        type: isAdd ? 'add' : 'delete',
-        isAnon: edit.isAnon,
-        isHebrew: edit.isHebrew
-      });
-      if (this.shockwaves.length > 18) this.shockwaves.shift();
+    // Kick a batch of 3D particles
+    const burst = edit.priority === 'high' ? 8 : 3;
+    for (let i = 0; i < burst; i += 1) {
+      const p = this.particleData[Math.floor(Math.random() * this.particleCount)];
+      p.isAdd = isAdd;
+      p.radius = isAdd ? 3.2 : 1.55;
+      p.radialVel = isAdd ? -1.4 : 1.9;
     }
 
-    // Spawn directional energy particles
-    const spawnCount = edit.priority === 'high' ? 5 : 2;
-    for (let i = 0; i < spawnCount; i += 1) {
-      if (this.particles.length >= 260) this.particles.shift();
-      this.particles.push({
-        angle: normAngle + (Math.random() - 0.5) * 0.45,
-        radius: isAdd ? 1.45 + Math.random() * 0.5 : 0.72 + Math.random() * 0.25,
-        speed: (0.4 + Math.random() * 0.9) * (isAdd ? 1 : -1),
-        radialVel: isAdd ? -0.45 : 0.65,
-        size: (edit.isAnon ? 2.4 : 1.6) + Math.random() * 2.2,
-        type: edit.direction,
-        life: 1.0,
-        alpha: 0.85,
-        sharp: edit.isAnon
-      });
-    }
-
-    // Promote readable floating bubbles
-    this.maybeSpawnBubble(edit);
+    // Enqueue for sequential Single Spotlight Card ("אחד, אחד, עד שנעלם")
+    this.enqueueSpotlight(edit);
   }
 
-  maybeSpawnBubble(edit) {
-    const now = performance.now();
-    const isHigh = edit.priority === 'high';
-    const isMed = edit.priority === 'medium';
+  spawnShockwave3D(dir, isAdd, isAnon, isHebrew) {
+    const geo = new THREE.TorusGeometry(1.4, isAnon ? 0.028 : 0.016, 8, isAnon ? 14 : 64);
+    const color = isHebrew && this.isFocused ? 0xffe699 : isAdd ? 0x00e5ff : 0xff4518;
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: isHebrew ? 0.85 : 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.lookAt(dir);
+    this.coreGroup.add(mesh);
 
-    if (isHigh) {
-      if (now - this.lastHighPrioritySpawn < 680) return;
-      this.lastHighPrioritySpawn = now;
-    } else if (isMed) {
-      if (now - this.lastBubbleSpawn < 1150) return;
-    } else {
-      if (now - this.lastBubbleSpawn < 1750) return;
+    this.shockwaves.push({
+      mesh,
+      geo,
+      mat,
+      scale: 0.9,
+      speed: isAdd ? 1.35 : 1.85,
+      life: 1.0
+    });
+    if (this.shockwaves.length > 14) {
+      const oldest = this.shockwaves.shift();
+      this.coreGroup.remove(oldest.mesh);
+      oldest.geo.dispose();
+      oldest.mat.dispose();
     }
-    this.lastBubbleSpawn = now;
+  }
 
-    // Cap active bubbles on screen to keep typography clean on projector
-    if (this.bubbles.length >= 7) {
-      const oldestNonHigh = this.bubbles.findIndex((b) => !b.edit.isHebrew);
-      const removeIdx = oldestNonHigh >= 0 ? oldestNonHigh : 0;
-      const [removed] = this.bubbles.splice(removeIdx, 1);
-      removed.el.remove();
+  enqueueSpotlight(edit) {
+    if (this.disqualified) return;
+    // Prioritize Hebrew, topical, or substantive human edits so spotlight always has rich content
+    const hasSubstance = edit.priority === 'high' || edit.priority === 'medium' || Boolean(edit.comment) || Math.abs(edit.delta) >= 90;
+    if (!hasSubstance) return;
+
+    if (edit.priority === 'high') {
+      // Put Hebrew/topical edit at the front of the waiting queue (capped)
+      const highIdx = this.spotlightQueue.findIndex((item) => item.priority !== 'high');
+      if (highIdx >= 0) {
+        this.spotlightQueue.splice(highIdx, 0, edit);
+      } else {
+        this.spotlightQueue.push(edit);
+      }
+    } else if (this.spotlightQueue.length < 4) {
+      this.spotlightQueue.push(edit);
     }
 
-    const angle =
-      edit.direction === 'add'
-        ? (Math.random() - 0.5) * Math.PI * 0.95
-        : Math.PI + (Math.random() - 0.5) * Math.PI * 0.95;
+    if (this.spotlightQueue.length > 5) {
+      this.spotlightQueue.length = 5;
+    }
+  }
+
+  spawnNextSpotlight(now) {
+    if (!this.spotlightContainer || this.activeSpotlight || !this.spotlightQueue.length) return;
+    if (now - this.lastSpotlightEndedAt < 260) return;
+
+    const edit = this.spotlightQueue.shift();
+    const isAdd = edit.direction === 'add';
+    const rawComment = edit.comment
+      ? edit.comment
+      : edit.type === 'new'
+      ? 'יצירת ערך חדש בוויקיפדיה'
+      : isAdd
+      ? 'הוספת תוכן והרחבת הערך במרחב הראשי'
+      : 'מחיקה / קיצור תוכן מהערך במרחב הראשי';
+
+    const rawDelta = formatBytes(edit.delta);
+    const rawRange = `${edit.oldLen.toLocaleString('en-US')} → ${edit.newLen.toLocaleString('en-US')} B`;
+    const rawEditor = edit.isAnon ? `IP אנונימי // ${edit.user}` : `עורך רשום // @${edit.user}`;
 
     const el = document.createElement('article');
     el.className = [
-      'edit-bubble',
-      `edit-bubble--${edit.direction}`,
-      edit.isHebrew ? 'edit-bubble--hebrew' : '',
-      edit.isAnon ? 'edit-bubble--anon' : ''
+      'spotlight-card',
+      `spotlight-card--${edit.direction}`,
+      edit.isHebrew ? 'spotlight-card--hebrew' : '',
+      edit.isAnon ? 'spotlight-card--anon' : ''
     ]
       .filter(Boolean)
       .join(' ');
 
-    const header = document.createElement('div');
-    header.className = 'edit-bubble__meta';
+    el.innerHTML = `
+      <div class="spotlight-card__top">
+        <div class="spotlight-card__badges">
+          <span class="spotlight-wiki">${edit.langTag}.WIKI</span>
+          <span class="spotlight-server">${edit.serverName}</span>
+          ${edit.isAnon ? '<span class="spotlight-tag spotlight-tag--anon">ANON IP</span>' : ''}
+          ${edit.type === 'new' ? '<span class="spotlight-tag spotlight-tag--new">NEW</span>' : ''}
+        </div>
+        <span class="spotlight-time mono">${formatTime(edit.timestamp)}</span>
+      </div>
+      <h3 class="spotlight-card__title" dir="auto"></h3>
+      <p class="spotlight-card__comment" dir="auto"></p>
+      <div class="spotlight-card__footer">
+        <div class="spotlight-card__editor" dir="auto"></div>
+        <div class="spotlight-card__bytes">
+          <span class="spotlight-delta mono"></span>
+          <span class="spotlight-range mono"></span>
+        </div>
+      </div>
+      <div class="spotlight-card__progress"><div class="spotlight-card__progress-fill"></div></div>
+    `;
 
-    const wikiTag = document.createElement('span');
-    wikiTag.className = 'edit-bubble__wiki';
-    wikiTag.textContent = `${edit.langTag}.WIKI`;
+    const titleEl = el.querySelector('.spotlight-card__title');
+    const commentEl = el.querySelector('.spotlight-card__comment');
+    const editorEl = el.querySelector('.spotlight-card__editor');
+    const deltaEl = el.querySelector('.spotlight-delta');
+    const rangeEl = el.querySelector('.spotlight-range');
+    const progressFillEl = el.querySelector('.spotlight-card__progress-fill');
 
-    const deltaTag = document.createElement('span');
-    deltaTag.className = 'edit-bubble__delta';
-    deltaTag.textContent = formatBytes(edit.delta);
-
-    header.append(wikiTag, deltaTag);
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'edit-bubble__title';
-    titleEl.dir = 'auto';
     titleEl.textContent = edit.title;
+    commentEl.textContent = rawComment;
+    editorEl.textContent = rawEditor;
+    deltaEl.textContent = rawDelta;
+    rangeEl.textContent = rawRange;
 
-    const userEl = document.createElement('div');
-    userEl.className = 'edit-bubble__user';
-    userEl.dir = 'auto';
-    userEl.textContent = edit.isAnon ? `IP // ${edit.user}` : `@${edit.user}`;
+    this.spotlightContainer.innerHTML = '';
+    this.spotlightContainer.appendChild(el);
 
-    el.append(header, titleEl, userEl);
-    this.bubblesLayer.appendChild(el);
-
-    this.bubbles.push({
+    const ttl = edit.priority === 'high' ? 4800 : 3800;
+    this.activeSpotlight = {
       edit,
       el,
       titleEl,
-      userEl,
-      deltaTag,
+      commentEl,
+      editorEl,
+      deltaEl,
+      rangeEl,
+      progressFillEl,
       rawTitle: edit.title,
-      rawUser: edit.isAnon ? `IP // ${edit.user}` : `@${edit.user}`,
-      rawDelta: formatBytes(edit.delta),
-      angle,
-      distFactor: isHigh ? 0.88 + Math.random() * 0.28 : 1.1 + Math.random() * 0.42,
-      driftSpeed: (Math.random() - 0.5) * 0.14,
+      rawComment,
+      rawEditor,
+      rawDelta,
+      rawRange,
       createdAt: now,
-      ttl: isHigh ? 6800 : 4800
-    });
+      ttl
+    };
   }
 
   update(dt) {
     this.time += dt;
-    const distraction = 1 - this.focusLevel;
+    const now = performance.now();
+    const distraction = this.disqualified ? 1.0 : 1 - this.focusLevel;
 
-    // Decay energy impulses
-    this.addEnergy *= Math.exp(-dt * 2.2);
-    this.delEnergy *= Math.exp(-dt * 2.0);
-    this.anonSpike *= Math.exp(-dt * 3.1);
-    this.clarityFlash *= Math.exp(-dt * 2.5);
-    this.missedPulse *= Math.exp(-dt * 2.4);
+    // Decay energy
+    this.addEnergy *= Math.exp(-dt * 2.1);
+    this.delEnergy *= Math.exp(-dt * 1.9);
+    this.anonSpike *= Math.exp(-dt * 3.0);
+    this.clarityFlash *= Math.exp(-dt * 2.4);
+    this.missedPulse *= Math.exp(-dt * 2.2);
 
-    // Spring physics on membrane bins
-    const stiffness = lerp(26, 12, distraction);
-    const damping = lerp(5.2, 2.8, distraction);
-    for (let i = 0; i < this.bins; i += 1) {
-      const prev = this.deform[(i - 1 + this.bins) % this.bins];
-      const next = this.deform[(i + 1) % this.bins];
-      const neighborForce = (prev + next - 2 * this.deform[i]) * 18;
-      const accel = -stiffness * this.deform[i] + neighborForce - damping * this.deformVel[i];
-      this.deformVel[i] += accel * dt;
-      this.deform[i] += this.deformVel[i] * dt;
-      this.deform[i] = clamp(this.deform[i], -95, 110);
+    this.update3DCore(dt, distraction);
+    this.updateParticles3D(dt, distraction);
+    this.updateShockwaves3D(dt, distraction);
+    this.updateDOMFilters(distraction);
+    this.updateSpotlight(now, distraction);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  update3DCore(dt, distraction) {
+    // 3D Camera parallax following viewer's gaze + space drift
+    const targetCamX = this.gazeOffset.x * 0.85 + (distraction > 0.25 ? (Math.random() - 0.5) * distraction * 0.22 : 0);
+    const targetCamY = -this.gazeOffset.y * 0.65 + (distraction > 0.25 ? (Math.random() - 0.5) * distraction * 0.18 : 0);
+    this.camera.position.x = lerp(this.camera.position.x, targetCamX, 0.08);
+    this.camera.position.y = lerp(this.camera.position.y, targetCamY, 0.08);
+    this.camera.fov = lerp(this.camera.fov, 50 + distraction * 14, 0.1);
+    this.camera.updateProjectionMatrix();
+    this.camera.lookAt(0, 0, 0);
+
+    // Core slow cosmic rotation
+    this.coreGroup.rotation.y += dt * (0.22 + distraction * 0.95);
+    this.coreGroup.rotation.x = Math.sin(this.time * 0.35) * 0.16 + this.gazeOffset.y * 0.12;
+
+    // Starfield rotation & warp on distraction
+    this.starField.rotation.y += dt * (0.018 + distraction * 0.16);
+    this.starField.rotation.x += dt * (0.009 + distraction * 0.09);
+    this.starMat.size = 0.085 + distraction * 0.09;
+
+    // Update 3D impacts decay
+    for (let i = this.impacts.length - 1; i >= 0; i -= 1) {
+      this.impacts[i].life -= dt * 1.45;
+      if (this.impacts[i].life <= 0) this.impacts.splice(i, 1);
     }
 
-    // Update particles
-    for (let i = this.particles.length - 1; i >= 0; i -= 1) {
-      const p = this.particles[i];
-      p.angle += p.speed * dt * (1 + distraction * 2.2);
-      if (p.radialVel) {
-        p.radius += p.radialVel * dt;
+    // Displace 3D plasma vertices & paint opposing forces in vertex colors
+    const posAttr = this.plasmaGeo.attributes.position;
+    const colAttr = this.plasmaGeo.attributes.color;
+    const posArr = posAttr.array;
+    const colArr = colAttr.array;
+
+    const addWeight = clamp(0.35 + this.addEnergy * 0.55, 0.2, 1.0);
+    const delWeight = clamp(0.35 + this.delEnergy * 0.65, 0.2, 1.0);
+    const clarity = clamp(this.focusLevel, 0, 1);
+
+    for (let i = 0; i < this.vertexCount; i += 1) {
+      const ix = i * 3;
+      const bx = this.basePositions[ix];
+      const by = this.basePositions[ix + 1];
+      const bz = this.basePositions[ix + 2];
+
+      const nx = this.baseNormals[ix];
+      const ny = this.baseNormals[ix + 1];
+      const nz = this.baseNormals[ix + 2];
+
+      // Organic 3D wave turbulence
+      const wave1 = Math.sin(nx * 3.4 + this.time * 1.8) * Math.cos(ny * 3.1 - this.time * 1.4);
+      const wave2 = Math.sin(nz * 5.2 + this.time * 2.9) * (0.08 + this.delEnergy * 0.09 + this.anonSpike * 0.08);
+      let disp = wave1 * (0.11 + this.addEnergy * 0.07) + wave2;
+
+      // Apply localized 3D edit impacts
+      let impactColorBias = 0; // >0 = add, <0 = delete
+      for (let j = 0; j < this.impacts.length; j += 1) {
+        const imp = this.impacts[j];
+        const dot = nx * imp.dir.x + ny * imp.dir.y + nz * imp.dir.z;
+        if (dot > 0.35) {
+          const falloff = Math.pow((dot - 0.35) / 0.65, 1.6) * imp.life;
+          disp += imp.strength * falloff;
+          impactColorBias += (imp.isAdd ? 1 : -1) * falloff;
+        }
       }
-      // When looking away, particles explode outward toward screen edges
-      if (distraction > 0.2) {
-        p.radius += distraction * dt * 1.45;
+
+      // Distraction outward explosion / spiky tearing in 3D space
+      if (distraction > 0.05) {
+        const spike = Math.sin(nx * 11 + this.time * 12) * Math.cos(ny * 11 - this.time * 9);
+        disp += distraction * (0.48 + spike * 0.52);
+      }
+
+      const scale = 1 + disp * 0.42;
+      posArr[ix] = bx * scale;
+      posArr[ix + 1] = by * scale;
+      posArr[ix + 2] = bz * scale;
+
+      // Color blend: Right hemisphere = Electric Blue/Turquoise, Left = Fiery Red-Orange, Center = White-Gold/Emerald
+      const hemi = clamp(nx * 0.65 + impactColorBias * 0.8, -1, 1);
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      if (hemi >= 0) {
+        // Electric blue -> Turquoise
+        r = lerp(0.15, 0.0, hemi) * addWeight;
+        g = lerp(0.85, 0.92, hemi) * addWeight;
+        b = lerp(0.75, 1.0, hemi) * addWeight;
       } else {
-        p.radius = lerp(p.radius, 0.92, dt * 0.4);
+        // Fiery red-orange
+        const d = -hemi;
+        r = lerp(0.95, 1.0, d) * delWeight;
+        g = lerp(0.55, 0.24, d) * delWeight;
+        b = lerp(0.18, 0.04, d) * delWeight;
       }
-      p.life -= dt * 0.24;
-      if (p.life <= 0 || p.radius > 3.8 || p.radius < 0.08) {
-        this.particles.splice(i, 1);
+
+      // Truth/Clarity warmth at core when focused
+      if (clarity > 0.2) {
+        const eqZone = (1 - Math.abs(hemi)) * clarity * 0.55;
+        r = lerp(r, 1.0, eqZone);
+        g = lerp(g, 0.92, eqZone);
+        b = lerp(b, 0.68, eqZone);
       }
-    }
-    while (this.particles.length < 95) {
-      this.particles.push({
-        angle: Math.random() * Math.PI * 2,
-        radius: 0.72 + Math.random() * 0.65,
-        speed: (0.16 + Math.random() * 0.35) * (Math.random() > 0.5 ? 1 : -1),
-        size: 1 + Math.random() * 2,
-        type: Math.random() > 0.45 ? 'add' : 'delete',
-        life: 0.8 + Math.random() * 0.4,
-        alpha: 0.2 + Math.random() * 0.45,
-        sharp: false
-      });
+
+      // Harsh magenta/crimson shift on distraction
+      if (distraction > 0.25) {
+        r = lerp(r, 1.0, distraction * 0.55);
+        g = lerp(g, 0.14, distraction * 0.5);
+        b = lerp(b, 0.42, distraction * 0.45);
+      }
+
+      colArr[ix] = clamp(r, 0, 1);
+      colArr[ix + 1] = clamp(g, 0, 1);
+      colArr[ix + 2] = clamp(b, 0, 1);
     }
 
-    // Update shockwaves
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+
+    // Nucleus pulse & focus opacity
+    const pulse = 1 + Math.sin(this.time * 2.1) * 0.06 + this.clarityFlash * 0.15;
+    this.nucleusMesh.scale.setScalar(pulse * (0.65 + clarity * 0.4));
+    this.nucleusMat.opacity = 0.12 + clarity * 0.72;
+    this.haloMesh.scale.setScalar(pulse * (0.85 + clarity * 0.35 + distraction * 0.4));
+    this.haloMat.opacity = 0.06 + clarity * 0.24;
+
+    // 3D Chromatic ghost separation
+    if (distraction > 0.06) {
+      const split = distraction * 0.52 + this.missedPulse * 0.16;
+      this.ghostRed.position.set(-split, split * 0.18, 0.15);
+      this.ghostCyan.position.set(split, -split * 0.18, -0.15);
+      this.ghostRed.rotation.y = this.plasmaMesh.rotation.y + distraction * 0.3;
+      this.ghostCyan.rotation.y = this.plasmaMesh.rotation.y - distraction * 0.3;
+      this.ghostRedMat.opacity = clamp(distraction * 0.58, 0, 0.65);
+      this.ghostCyanMat.opacity = clamp(distraction * 0.58, 0, 0.65);
+    } else {
+      this.ghostRedMat.opacity = 0;
+      this.ghostCyanMat.opacity = 0;
+    }
+
+    // 3D Orbital Gyroscope Rings
+    this.orbitalRings.forEach((ring, idx) => {
+      const speed = (idx % 2 === 0 ? 1 : -1) * (0.28 + idx * 0.12 + distraction * 1.1);
+      ring.mesh.rotation.z += dt * speed;
+      ring.mesh.rotation.x += dt * speed * 0.45;
+      ring.mesh.scale.setScalar(1 + distraction * (0.38 + idx * 0.15));
+      ring.mat.opacity = ring.baseOpacity * (1 - distraction * 0.25);
+    });
+
+    // Foreground 3D Gaze Reticle
+    this.reticleMesh.position.x = lerp(this.reticleMesh.position.x, this.gazeOffset.x * 1.9, 0.18);
+    this.reticleMesh.position.y = lerp(this.reticleMesh.position.y, -this.gazeOffset.y * 1.35, 0.18);
+    this.reticleMesh.scale.setScalar(this.isFocused ? 1.0 : 1.45 + distraction * 0.7);
+    this.reticleMat.color.setHex(this.isFocused ? 0x34d399 : 0xff3358);
+  }
+
+  updateParticles3D(dt, distraction) {
+    const posAttr = this.particlesGeo.attributes.position;
+    const colAttr = this.particlesGeo.attributes.color;
+    const pos = posAttr.array;
+    const col = colAttr.array;
+
+    for (let i = 0; i < this.particleCount; i += 1) {
+      const p = this.particleData[i];
+      p.theta += p.speed * dt * (1 + distraction * 2.4);
+      p.radius += p.radialVel * dt;
+      p.radialVel *= Math.exp(-dt * 2.2);
+
+      if (distraction > 0.18) {
+        p.radius += distraction * dt * 2.2;
+      } else {
+        const targetR = 1.95 + (i % 7) * 0.22;
+        p.radius = lerp(p.radius, targetR, dt * 0.9);
+      }
+
+      if (p.radius > 7.5 || p.radius < 1.15) {
+        p.radius = 2.0 + Math.random() * 1.4;
+        p.radialVel = 0;
+      }
+
+      const ix = i * 3;
+      pos[ix] = p.radius * Math.sin(p.phi) * Math.cos(p.theta);
+      pos[ix + 1] = p.radius * Math.cos(p.phi);
+      pos[ix + 2] = p.radius * Math.sin(p.phi) * Math.sin(p.theta);
+
+      if (distraction > 0.38 && i % 3 === 0) {
+        col[ix] = 1.0;
+        col[ix + 1] = 0.18;
+        col[ix + 2] = 0.45;
+      } else if (p.isAdd) {
+        col[ix] = 0.0;
+        col[ix + 1] = 0.9;
+        col[ix + 2] = 1.0;
+      } else {
+        col[ix] = 1.0;
+        col[ix + 1] = 0.34;
+        col[ix + 2] = 0.1;
+      }
+    }
+
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+  }
+
+  updateShockwaves3D(dt, distraction) {
     for (let i = this.shockwaves.length - 1; i >= 0; i -= 1) {
       const s = this.shockwaves[i];
-      s.radius += s.speed * dt * (1 + distraction * 0.8);
-      s.alpha -= dt * 0.65;
-      if (s.alpha <= 0 || s.radius >= s.maxRadius) {
+      s.scale += s.speed * dt * (1 + distraction * 0.9);
+      s.life -= dt * 0.85;
+      s.mesh.scale.setScalar(s.scale);
+      s.mat.opacity = Math.max(0, s.life * 0.72);
+      if (s.life <= 0) {
+        this.coreGroup.remove(s.mesh);
+        s.geo.dispose();
+        s.mat.dispose();
         this.shockwaves.splice(i, 1);
       }
     }
-
-    this.renderCanvas(distraction);
-    this.updateDOMFilters(distraction);
-    this.updateBubbles(dt, distraction);
   }
 
   updateDOMFilters(distraction) {
     if (!this.canvasStage) return;
-    if (distraction < 0.03) {
+    if (distraction < 0.04) {
       this.canvasStage.style.filter = 'none';
-      this.canvasStage.style.transform = 'none';
     } else {
-      const blurPx = (distraction * 7.5).toFixed(2);
-      const contrast = (100 + distraction * 38).toFixed(0);
-      const saturate = (100 + distraction * 65).toFixed(0);
-      const jitterX = (Math.random() - 0.5) * distraction * 10;
-      const jitterY = (Math.random() - 0.5) * distraction * 7;
+      const blurPx = (distraction * 5.8).toFixed(2);
+      const contrast = (100 + distraction * 32).toFixed(0);
+      const saturate = (100 + distraction * 55).toFixed(0);
       this.canvasStage.style.filter = `blur(${blurPx}px) contrast(${contrast}%) saturate(${saturate}%)`;
-      this.canvasStage.style.transform = `translate3d(${jitterX.toFixed(1)}px, ${jitterY.toFixed(1)}px, 0) scale(${(1 + distraction * 0.035).toFixed(3)})`;
     }
   }
 
-  updateBubbles(dt, distraction) {
-    const now = performance.now();
-    const cx = this.width * 0.5;
-    const cy = this.height * 0.5;
-    const baseR = Math.min(this.width, this.height) * 0.21;
-
-    for (let i = this.bubbles.length - 1; i >= 0; i -= 1) {
-      const b = this.bubbles[i];
-      const age = now - b.createdAt;
-      if (age > b.ttl) {
-        b.el.remove();
-        this.bubbles.splice(i, 1);
-        continue;
-      }
-
-      const fadeIn = clamp(age / 380, 0, 1);
-      const fadeOut = clamp((b.ttl - age) / 650, 0, 1);
-      const lifeAlpha = Math.min(fadeIn, fadeOut);
-
-      b.angle += b.driftSpeed * dt;
-      // When distracted, bubbles scatter outward toward the edges and vibrate
-      const pushOut = 1 + distraction * 0.95;
-      const radius = baseR * b.distFactor * pushOut;
-      const jitterX = distraction > 0.12 ? (Math.random() - 0.5) * distraction * 28 : 0;
-      const jitterY = distraction > 0.12 ? (Math.random() - 0.5) * distraction * 24 : 0;
-
-      const x = clamp(cx + Math.cos(b.angle) * radius + jitterX, 130, this.width - 130);
-      const y = clamp(cy + Math.sin(b.angle) * radius * 0.86 + jitterY, 95, this.height - 95);
-
-      b.el.style.left = `${x}px`;
-      b.el.style.top = `${y}px`;
-      b.el.style.opacity = (lifeAlpha * (1 - distraction * 0.32)).toFixed(3);
-
-      if (distraction > 0.18) {
-        const chroma = (distraction * 8).toFixed(1);
-        const blur = (distraction * 3.4).toFixed(2);
-        b.el.style.filter = `blur(${blur}px)`;
-        b.el.style.textShadow = `${chroma}px 0 rgba(255,40,80,0.85), -${chroma}px 0 rgba(0,229,255,0.85)`;
-        b.titleEl.textContent = scrambleText(b.rawTitle, distraction * 0.85);
-        b.userEl.textContent = scrambleText(b.rawUser, distraction * 0.72);
-        b.deltaTag.textContent = scrambleText(b.rawDelta, distraction * 0.65);
-      } else {
-        b.el.style.filter = 'none';
-        b.el.style.textShadow = 'none';
-        if (b.titleEl.textContent !== b.rawTitle) b.titleEl.textContent = b.rawTitle;
-        if (b.userEl.textContent !== b.rawUser) b.userEl.textContent = b.rawUser;
-        if (b.deltaTag.textContent !== b.rawDelta) b.deltaTag.textContent = b.rawDelta;
-      }
+  updateSpotlight(now, distraction) {
+    if (!this.activeSpotlight) {
+      this.spawnNextSpotlight(now);
+      return;
     }
-  }
 
-  getAuraPoint(angle, baseRadius, layerScale, distraction, channelOffset = 0) {
-    const fIdx = (((angle / (Math.PI * 2)) * this.bins) % this.bins + this.bins) % this.bins;
-    const idx0 = Math.floor(fIdx);
-    const idx1 = (idx0 + 1) % this.bins;
-    const frac = fIdx - idx0;
-    const binDeform = lerp(this.deform[idx0], this.deform[idx1], frac);
-
-    const breathe = Math.sin(this.time * 1.4) * 6;
-    const harmonic =
-      Math.sin(angle * 3 + this.time * 1.6 + channelOffset) * (8 + this.addEnergy * 10) +
-      Math.cos(angle * 5 - this.time * 2.1) * (6 + this.delEnergy * 12) +
-      Math.sin(angle * 9 + this.time * 4.2) * (this.anonSpike * 9 + distraction * 24);
-
-    // When distracted, the core explodes outward toward the edges
-    const explosion = distraction * baseRadius * (0.65 + 0.35 * Math.sin(angle * 4 + this.time * 9));
-    const r = Math.max(24, (baseRadius + breathe) * layerScale + binDeform + harmonic + explosion);
-    return {
-      x: Math.cos(angle) * r,
-      y: Math.sin(angle) * r
-    };
-  }
-
-  drawAuraPath(ctx, cx, cy, baseRadius, layerScale, distraction, offsetX = 0, offsetY = 0, channelPhase = 0) {
-    const steps = 96;
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i += 1) {
-      const angle = (i / steps) * Math.PI * 2;
-      const pt = this.getAuraPoint(angle, baseRadius, layerScale, distraction, channelPhase);
-      const px = cx + pt.x + offsetX;
-      const py = cy + pt.y + offsetY;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    const s = this.activeSpotlight;
+    const age = now - s.createdAt;
+    if (age >= s.ttl) {
+      s.el.remove();
+      this.activeSpotlight = null;
+      this.lastSpotlightEndedAt = now;
+      return;
     }
-    ctx.closePath();
-  }
 
-  renderCanvas(distraction) {
-    const ctx = this.ctx;
-    const w = this.width;
-    const h = this.height;
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const minDim = Math.min(w, h);
-    const baseRadius = minDim * 0.165;
+    const fadeIn = clamp(age / 320, 0, 1);
+    const fadeOut = clamp((s.ttl - age) / 480, 0, 1);
+    const opacity = Math.min(fadeIn, fadeOut) * (1 - distraction * 0.25);
+    const pctLeft = clamp(1 - age / s.ttl, 0, 1) * 100;
 
-    // 1. Deep dark space background with subtle trail persistence
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = distraction > 0.45 ? 'rgba(10, 3, 8, 0.32)' : 'rgba(4, 5, 10, 0.36)';
-    ctx.fillRect(0, 0, w, h);
+    s.el.style.opacity = opacity.toFixed(3);
+    s.progressFillEl.style.width = `${pctLeft.toFixed(1)}%`;
 
-    // Subtle ambient radial vignette
-    const bgGrad = ctx.createRadialGradient(cx, cy, baseRadius * 0.2, cx, cy, minDim * 0.72);
-    if (this.focusLevel > 0.6) {
-      bgGrad.addColorStop(0, `rgba(22, 46, 48, ${(0.18 + this.clarityFlash * 0.12).toFixed(3)})`);
-      bgGrad.addColorStop(0.55, 'rgba(6, 12, 22, 0.12)');
-      bgGrad.addColorStop(1, 'rgba(4, 5, 10, 0)');
+    if (distraction > 0.16) {
+      const chroma = (distraction * 7).toFixed(1);
+      const blur = (distraction * 3.2).toFixed(2);
+      const jitterX = (Math.random() - 0.5) * distraction * 18;
+      const jitterY = (Math.random() - 0.5) * distraction * 12;
+      s.el.style.transform = `translate(-50%, 0) translate3d(${jitterX.toFixed(1)}px, ${jitterY.toFixed(1)}px, 0)`;
+      s.el.style.filter = `blur(${blur}px)`;
+      s.el.style.textShadow = `${chroma}px 0 rgba(255,40,80,0.85), -${chroma}px 0 rgba(0,229,255,0.85)`;
+      s.titleEl.textContent = scrambleText(s.rawTitle, distraction * 0.85);
+      s.commentEl.textContent = scrambleText(s.rawComment, distraction * 0.82);
+      s.editorEl.textContent = scrambleText(s.rawEditor, distraction * 0.7);
+      s.deltaEl.textContent = scrambleText(s.rawDelta, distraction * 0.65);
     } else {
-      bgGrad.addColorStop(0, `rgba(68, 8, 22, ${(0.22 * distraction).toFixed(3)})`);
-      bgGrad.addColorStop(1, 'rgba(4, 5, 10, 0)');
+      s.el.style.transform = 'translate(-50%, 0)';
+      s.el.style.filter = 'none';
+      s.el.style.textShadow = 'none';
+      if (s.titleEl.textContent !== s.rawTitle) s.titleEl.textContent = s.rawTitle;
+      if (s.commentEl.textContent !== s.rawComment) s.commentEl.textContent = s.rawComment;
+      if (s.editorEl.textContent !== s.rawEditor) s.editorEl.textContent = s.rawEditor;
+      if (s.deltaEl.textContent !== s.rawDelta) s.deltaEl.textContent = s.rawDelta;
     }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Subtle geometric orbital reference rings
-    ctx.save();
-    ctx.strokeStyle =
-      this.focusLevel > 0.6
-        ? `rgba(255, 224, 150, ${(0.08 + this.focusLevel * 0.08).toFixed(3)})`
-        : `rgba(255, 65, 95, ${(0.14 * distraction).toFixed(3)})`;
-    ctx.lineWidth = 1;
-    for (let ring = 1; ring <= 3; ring += 1) {
-      const rr = baseRadius * (1.25 + ring * 0.48 + distraction * ring * 0.22);
-      ctx.beginPath();
-      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 3. Additive Plasma Layers
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-
-    // Chromatic aberration ghost layers when distracted
-    if (distraction > 0.08) {
-      const split = distraction * 30 + this.missedPulse * 14;
-      this.drawAuraPath(ctx, cx, cy, baseRadius, 1.06, distraction, -split, -split * 0.25, 0.8);
-      ctx.strokeStyle = `rgba(255, 28, 72, ${(0.42 * distraction).toFixed(3)})`;
-      ctx.lineWidth = 3 + distraction * 4;
-      ctx.stroke();
-
-      this.drawAuraPath(ctx, cx, cy, baseRadius, 1.04, distraction, split, split * 0.25, -0.8);
-      ctx.strokeStyle = `rgba(0, 235, 255, ${(0.42 * distraction).toFixed(3)})`;
-      ctx.lineWidth = 3 + distraction * 4;
-      ctx.stroke();
-    }
-
-    // Addition Membrane (Electric Blue / Turquoise)
-    this.drawAuraPath(ctx, cx, cy, baseRadius, 1.08 + this.addEnergy * 0.08, distraction, 4, 0, 0.3);
-    const addGrad = ctx.createLinearGradient(cx - baseRadius, cy, cx + baseRadius * 1.4, cy);
-    addGrad.addColorStop(0, 'rgba(0, 229, 255, 0.05)');
-    addGrad.addColorStop(0.55, `rgba(0, 229, 255, ${(0.28 + this.addEnergy * 0.2).toFixed(3)})`);
-    addGrad.addColorStop(1, `rgba(29, 233, 182, ${(0.52 + this.addEnergy * 0.25).toFixed(3)})`);
-    ctx.fillStyle = 'rgba(0, 195, 255, 0.06)';
-    ctx.fill();
-    ctx.strokeStyle = addGrad;
-    ctx.lineWidth = 2.6 + this.addEnergy * 2.2;
-    ctx.stroke();
-
-    // Deletion / Censorship Membrane (Fiery Red-Orange)
-    this.drawAuraPath(ctx, cx, cy, baseRadius, 1.02 + this.delEnergy * 0.1, distraction, -4, 0, -0.4);
-    const delGrad = ctx.createLinearGradient(cx - baseRadius * 1.4, cy, cx + baseRadius, cy);
-    delGrad.addColorStop(0, `rgba(255, 58, 0, ${(0.62 + this.delEnergy * 0.25).toFixed(3)})`);
-    delGrad.addColorStop(0.5, `rgba(255, 118, 24, ${(0.34 + this.delEnergy * 0.2).toFixed(3)})`);
-    delGrad.addColorStop(1, 'rgba(255, 61, 0, 0.06)');
-    ctx.fillStyle = 'rgba(255, 52, 16, 0.055)';
-    ctx.fill();
-    ctx.strokeStyle = delGrad;
-    ctx.lineWidth = 2.6 + this.delEnergy * 2.5 + this.anonSpike * 1.5;
-    ctx.stroke();
-
-    // Focus Clarity Nucleus (White-Gold & Soft Emerald friction zone)
-    const clarityStrength = clamp(this.focusLevel, 0, 1);
-    if (clarityStrength > 0.15) {
-      const nucleusRadius = baseRadius * (0.48 + clarityStrength * 0.24 + this.clarityFlash * 0.1);
-      const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, nucleusRadius * 1.5);
-      coreGrad.addColorStop(0, `rgba(255, 248, 220, ${(0.88 * clarityStrength).toFixed(3)})`);
-      coreGrad.addColorStop(0.38, `rgba(255, 213, 79, ${(0.42 * clarityStrength).toFixed(3)})`);
-      coreGrad.addColorStop(0.72, `rgba(52, 211, 153, ${(0.28 * clarityStrength).toFixed(3)})`);
-      coreGrad.addColorStop(1, 'rgba(52, 211, 153, 0)');
-
-      this.drawAuraPath(ctx, cx, cy, nucleusRadius, 0.92, distraction * 0.35, 0, 0, 1.4);
-      ctx.fillStyle = coreGrad;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(255, 240, 190, ${(0.55 * clarityStrength).toFixed(3)})`;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    }
-
-    // 4. Shockwave Ripples
-    for (const s of this.shockwaves) {
-      const r = baseRadius * s.radius;
-      ctx.beginPath();
-      if (s.isAnon) {
-        // Jagged polygonal shockwave for anonymous IP strikes
-        const sides = 14;
-        for (let i = 0; i <= sides; i += 1) {
-          const a = (i / sides) * Math.PI * 2;
-          const jag = r * (i % 2 === 0 ? 1.07 : 0.93);
-          const px = cx + Math.cos(a) * jag;
-          const py = cy + Math.sin(a) * jag;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-      } else {
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      }
-      if (s.isHebrew && this.isFocused) {
-        ctx.strokeStyle = `rgba(255, 224, 130, ${s.alpha.toFixed(3)})`;
-      } else if (s.type === 'add') {
-        ctx.strokeStyle = `rgba(0, 229, 255, ${s.alpha.toFixed(3)})`;
-      } else {
-        ctx.strokeStyle = `rgba(255, 68, 28, ${s.alpha.toFixed(3)})`;
-      }
-      ctx.lineWidth = s.isHebrew ? 2.4 : 1.5;
-      ctx.stroke();
-    }
-
-    // 5. Orbiting / Streaming Particles
-    for (const p of this.particles) {
-      const r = baseRadius * p.radius;
-      const px = cx + Math.cos(p.angle) * r;
-      const py = cy + Math.sin(p.angle) * r;
-      const alpha = clamp(p.alpha * p.life, 0, 1);
-
-      if (distraction > 0.35 && Math.random() < 0.35) {
-        ctx.fillStyle = `rgba(255, 45, 110, ${alpha.toFixed(3)})`;
-      } else if (p.type === 'add') {
-        ctx.fillStyle = `rgba(0, 229, 255, ${alpha.toFixed(3)})`;
-      } else {
-        ctx.fillStyle = `rgba(255, 92, 42, ${alpha.toFixed(3)})`;
-      }
-
-      if (p.sharp) {
-        ctx.fillRect(px - p.size, py - p.size, p.size * 2, p.size * 2);
-      } else {
-        ctx.beginPath();
-        ctx.arc(px, py, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    ctx.restore();
-
-    // 6. Horizontal Glitch Tear Bars when distracted
-    if (distraction > 0.25) {
-      const sliceCount = Math.floor(distraction * 9);
-      ctx.save();
-      for (let i = 0; i < sliceCount; i += 1) {
-        const sy = Math.random() * h;
-        const sh = 2 + Math.random() * (14 * distraction);
-        ctx.fillStyle =
-          Math.random() > 0.5
-            ? `rgba(255, 30, 85, ${(0.12 * distraction).toFixed(3)})`
-            : `rgba(0, 230, 255, ${(0.12 * distraction).toFixed(3)})`;
-        ctx.fillRect(0, sy, w, sh);
-      }
-      ctx.restore();
-    }
-
-    // 7. Discreet Gaze Reticle Feedback
-    this.renderGazeReticle(ctx, cx, cy, baseRadius, distraction);
-  }
-
-  renderGazeReticle(ctx, cx, cy, baseRadius, distraction) {
-    const gx = cx + this.gazeOffset.x * (baseRadius * 1.15);
-    const gy = cy + this.gazeOffset.y * (baseRadius * 1.15);
-
-    ctx.save();
-    const lockedColor = 'rgba(110, 231, 183, 0.42)';
-    const lostColor = `rgba(255, 72, 96, ${(0.55 + distraction * 0.35).toFixed(2)})`;
-    ctx.strokeStyle = this.isFocused ? lockedColor : lostColor;
-    ctx.lineWidth = 1.2;
-
-    // Subtle iris ring following viewer's gaze
-    const reticleR = this.isFocused ? 14 : 20 + distraction * 10;
-    ctx.beginPath();
-    ctx.arc(gx, gy, reticleR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Small center dot
-    ctx.fillStyle = this.isFocused ? 'rgba(255, 240, 190, 0.72)' : 'rgba(255, 64, 96, 0.85)';
-    ctx.beginPath();
-    ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 }

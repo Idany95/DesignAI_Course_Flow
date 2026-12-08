@@ -248,6 +248,7 @@ export class WikimediaStream {
     const editEvent = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       timestamp: Date.now(),
+      type: raw.type,
       source,
       wiki,
       serverName: raw.server_name || `${wiki.replace('wiki', '')}.wikipedia.org`,
@@ -259,10 +260,12 @@ export class WikimediaStream {
       isHebrew,
       isTopical,
       priority,
+      oldLen,
+      newLen,
       delta,
       direction,
       mass,
-      comment: raw.comment || ''
+      comment: (raw.comment || '').trim()
     };
 
     this.totalEvents += 1;

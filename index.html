@@ -7,17 +7,17 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- Visual Core Stage -->
+    <!-- 3D Space Visual Stage -->
     <div id="canvas-stage">
       <canvas id="core-canvas"></canvas>
     </div>
 
-    <!-- Floating Readable / Scrambled Edit Bubbles -->
-    <div id="bubbles-layer" aria-live="off"></div>
+    <!-- Single Sequential Spotlight Edit Card -->
+    <div id="spotlight-layer" aria-live="polite"></div>
 
     <!-- Distraction Whisper Banner -->
     <div id="distraction-banner" class="distraction-banner">
-      <div class="distraction-banner__text">GAZE LOST // REALITY SHIFTING UNSEEN</div>
+      <div class="distraction-banner__text">GAZE LOST // TIMER DRAINING · REALITY SHIFTING</div>
     </div>
 
     <!-- Corner Minimalist Dashboard -->
@@ -38,16 +38,20 @@
         <div id="volatility-sub" class="hud-sub mono">0 edits/min · 0 KB del</div>
       </section>
 
-      <!-- Top Right: Gaze Lock % -->
-      <section class="hud-card hud-card--tr">
+      <!-- Top Right: 30s Attention Countdown + Gaze Lock % -->
+      <section id="gaze-card" class="hud-card hud-card--tr">
         <div class="hud-label">
-          <span>ערנות מבט</span>
+          <span>רזרבת מבט (30s)</span>
           <span id="gaze-status-pill" class="status-pill">LOCKED</span>
         </div>
         <div class="hud-value-row">
-          <span id="gaze-lock-value" class="hud-value mono">100.0%</span>
+          <span id="countdown-value" class="hud-value mono">30.0s</span>
+          <span id="gaze-lock-inline" class="mono gaze-inline-pct">100.0% LOCK</span>
         </div>
-        <div id="gaze-sub" class="hud-sub mono">GAZE LOCK // אל תמצמץ</div>
+        <div class="hud-bar">
+          <div id="countdown-bar" class="hud-bar__fill hud-bar__fill--countdown"></div>
+        </div>
+        <div id="gaze-sub" class="hud-sub mono">GAZE LOCK // אל תוריד עיניים</div>
       </section>
 
       <!-- Bottom Left: Missed Edits -->
@@ -88,15 +92,15 @@
     <!-- Start Installation Curtain -->
     <div id="start-overlay" class="overlay">
       <div class="placard">
-        <div class="placard__eyebrow">LIVING DATA INSTALLATION // WIKIMEDIA EVENTSTREAMS × GAZE</div>
+        <div class="placard__eyebrow">3D LIVING DATA INSTALLATION // WIKIMEDIA EVENTSTREAMS × GAZE</div>
         <h1 class="placard__title">עיניים על הכדור</h1>
         <p class="placard__lead">
-          ויקיפדיה נכתבת ונמחקת בזמן אמת בכל שנייה. המבט שלך הוא העדשה היחידה שמפקסת את השינויים לפני שהם מתפזרים מתחת לרדאר. אל תסיט עיניים — ואל תמצמץ.
+          ויקיפדיה נכתבת ונמחקת בחלל בזמן אמת בכל שנייה. המבט שלך הוא העדשה היחידה שחושפת כל שינוי — אחד, אחד — לפני שהוא נעלם. בכל רגע שתוריד את העיניים, מד ה-30 שניות ירד; אם הוא יגיע לאפס, תיפסל ותגלה מה חמק מאחורי גבך.
         </p>
 
         <div class="placard__rationale">
           <strong>נימוק המיפוי:</strong>
-          זרם העריכות החי מתורגם לליבת פלזמה אורגנית המורכבת ממתח מתמיד בין הוספת מידע (כחול-טורקיז) למחיקתו (אדום-כתום), כאשר קשב המבט של הצופה פועל כעדשה מפקסת או כמנגנון עיוות שמחמיץ את השינוי.
+          זרם העריכות החי מתורגם לליבת פלזמה תלת-ממדית בחלל המורכבת ממתח מתמיד בין הוספת מידע (כחול-טורקיז) למחיקתו (אדום-כתום), כאשר קשב המבט של הצופה פועל כעדשה מפקסת וכמונה סיבולת של 30 שניות לפני אובדן אחיזה במציאות.
         </div>
 
         <div class="placard__legend">
@@ -112,14 +116,41 @@
           </div>
           <div class="legend-item">
             <span class="legend-dot" style="background: var(--truth)"></span>
-            <strong>מבט ממוקד במרכז</strong><br />
-            <span style="color: var(--muted)">חשיפת ערכים + סאונד צלול</span>
+            <strong>רזרבת מבט: 30 שניות</strong><br />
+            <span style="color: var(--muted)">הסטת מבט מרוקנת את המד</span>
           </div>
         </div>
 
         <div class="placard__actions">
           <button id="start-camera-btn" class="primary-btn">הפעל מיצב (מצלמה + סאונד + מסך מלא)</button>
           <button id="start-mouse-btn" class="secondary-btn">הפעל ללא מצלמה (מצב עכבר)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disqualification & Missed Edits Breakdown Overlay -->
+    <div id="disqualified-overlay" class="overlay is-hidden">
+      <div class="placard placard--disqualified">
+        <div class="placard__eyebrow" style="color: var(--danger)">
+          DISQUALIFIED // 30.0s OF UNWATCHED REALITY
+        </div>
+        <h2 class="placard__title" style="font-size: clamp(24px, 3.2vw, 32px)">
+          נפסלת — הורדת את העיניים מהכדור ל-30 שניות
+        </h2>
+        <p class="placard__lead" style="font-size: 14px; margin-bottom: 16px">
+          בזמן שהמבט שלך היה מוסט, המציאות הציבורית המשיכה להיכתב ולהימחק בלעדיך. הנה פירוט השינויים שפיספסת:
+        </p>
+
+        <div id="disqualified-stats" class="disqualified-stats"></div>
+
+        <div class="missed-list-header">
+          <span>פירוט העריכות שחמקו</span>
+          <span id="missed-list-count" class="mono">0 items</span>
+        </div>
+        <div id="missed-list" class="missed-list"></div>
+
+        <div class="placard__actions" style="margin-top: 20px">
+          <button id="retry-btn" class="primary-btn">התחל סבב חדש [R]</button>
         </div>
       </div>
     </div>
@@ -140,7 +171,7 @@
           <div class="shortcut-row"><span>זרם חי / קובץ גיבוי JSON</span><kbd>B</kbd></div>
           <div class="shortcut-row"><span>מעבר מצלמה / עכבר</span><kbd>M</kbd></div>
           <div class="shortcut-row"><span>תצוגת מצלמה (PiP)</span><kbd>V</kbd></div>
-          <div class="shortcut-row"><span>איפוס מדדי סשן</span><kbd>R</kbd></div>
+          <div class="shortcut-row"><span>איפוס סבב ומד 30s</span><kbd>R</kbd></div>
           <div class="shortcut-row"><span>הסטת מבט (במצב עכבר)</span><kbd>Space</kbd></div>
         </div>
 
